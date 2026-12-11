@@ -39,7 +39,15 @@ input:focus,textarea:focus{outline:2px solid var(--taxi);outline-offset:1px}
 .go{border:0;border-radius:14px;min-height:60px;background:var(--taxi);color:var(--ink);font:700 20px "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .go:disabled{opacity:.6}
 .est{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:4px}
-.est b{font:700 28px "Barlow Condensed",sans-serif;color:var(--taxi)}
+.est b{font:700 36px "Barlow Condensed",sans-serif;color:var(--taxi)}
+.estTop{position:sticky;top:8px;z-index:30;background:linear-gradient(180deg,#F1D18D,#DDB066);color:var(--ink);border-radius:16px;padding:10px 16px;display:grid;gap:0;text-align:center;box-shadow:0 0 0 2px var(--taxi),0 6px 22px rgba(221,176,102,.45);animation:estPisca 1.1s ease-in-out infinite}
+.estTop small{font:600 13px "Barlow",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#4a3410}
+.estTop b{font:700 44px/1.05 "Barlow Condensed",sans-serif;color:var(--ink)}
+.estTop .d{font:600 13px "Barlow",sans-serif;text-transform:none;letter-spacing:0}
+@keyframes estPisca{0%,100%{box-shadow:0 0 0 2px var(--taxi),0 6px 22px rgba(221,176,102,.45);filter:brightness(1)}50%{box-shadow:0 0 0 5px #fff3cf,0 0 34px rgba(255,226,150,.95);filter:brightness(1.18)}}
+@media (prefers-reduced-motion:reduce){.estTop{animation:none}}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+
 .est small{color:var(--muted)}
 .hint{color:var(--muted);font-size:13px;margin:0}
 .err{color:#ff8a80;font-size:14px;margin:0}
@@ -100,6 +108,7 @@ legend{padding:0;margin-bottom:6px;font:700 16px "Barlow Condensed",sans-serif;l
     <button class="mini" type="button" id="bInst" hidden>📲 Instalar no celular</button>
     <p class="hint" id="iosInst" hidden>No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
   </header>
+  <div class="estTop" id="estTop" role="status" aria-live="polite" hidden></div>
   <div id="lbx" hidden></div>
   <div class="disp" id="disp" hidden><i></i><div><b id="dispT"></b><small id="dispS"></small></div></div>
   <section id="st" hidden>
@@ -159,6 +168,7 @@ legend{padding:0;margin-bottom:6px;font:700 16px "Barlow Condensed",sans-serif;l
     <div class="field"><label for="nome">Seu nome</label><input id="nome" required placeholder="Ex.: Dona Marta"></div>
     <div class="field"><label for="fone">Seu WhatsApp (necessário para receber o recibo)</label><input id="fone" type="tel" inputmode="tel" placeholder="(22) 99999-9999"><small style="display:block;margin-top:6px;color:var(--muted)">O motorista confirma o pedido por mensagem de WhatsApp neste número. Informe um número que tenha WhatsApp.</small></div>
     <div class="field"><label for="cupIn">Cupom de indicação (opcional)</label><input id="cupIn" maxlength="12" autocomplete="off" style="text-transform:uppercase" placeholder="Código de um amigo"><small id="cupMsg" style="display:block;margin-top:6px;color:var(--muted)">Vale só na primeira corrida.</small></div>
+    <div class="field" id="fCat" hidden><label>Categoria do carro</label><div class="seg" id="catSeg" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr))"></div><small id="catAv" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
     <div class="field"><label>Para quem é a corrida?</label>
       <div class="seg"><button type="button" id="bMim" aria-pressed="true">Para mim</button><button type="button" id="bOutro" aria-pressed="false">Para outra pessoa</button></div>
     </div>
@@ -252,7 +262,13 @@ const q = new URLSearchParams(location.search);
 const W = (q.get('w') || '5522999299851').replace(/\D/g, '');
 const nm = q.get('n') || '';
 const num = k => { const v = parseFloat(String(q.get(k) || '').replace(',', '.')); return isFinite(v) ? v : 0; };
-const T = (q.has('b') || q.has('k') || q.has('m')) ? {band: num('b'), km: num('k'), min: num('m')} : {band: 5.5, km: 5, min: 0.4};
+let T = (q.has('b') || q.has('k') || q.has('m')) ? {band: num('b'), km: num('k'), min: num('m')} : {band: 5.5, km: 5, min: 0.4};
+// CATEGORIAS: Premium = tarifas do link (b, k, m). Executiva (xb, xk, xm, xn) e Moto (ob, ok, om, on) só existem se o link trouxer a tarifa (o motorista só liga quando tem o veículo e o documento cadastrados).
+const CAT = {p: {nome: 'Premium', mod: '', T}};
+[['x', 'Executiva', 'xb', 'xk', 'xm', 'xn'], ['o', 'Moto', 'ob', 'ok', 'om', 'on']].forEach(([id, nome, b, k, m, n]) => { const t = {band: num(b), km: num(k), min: num(m)}; if(t.band > 0 || t.km > 0 || t.min > 0) CAT[id] = {nome, mod: String(q.get(n) || '').slice(0, 40), T: t}; });
+let cat = 'p', catLock = null;
+const tarK = k => (CAT[k] || CAT.p).T;
+const catNome = k => (CAT[k] ? CAT[k].nome : ({p: 'Premium', x: 'Executiva', o: 'Moto'})[k] || 'outra');
 const AR = String(q.get('ar') || '').split('|').map(s => s.trim()).filter(Boolean).slice(0, 40);
 const nz = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const riscoEm = (...t) => AR.find(a => { const k = nz(a); return k && t.some(x => nz(x).includes(k)); });
@@ -344,7 +360,8 @@ function credUI(){
   const dias = Math.max(1, Math.ceil((cu[0][1] - Date.now()) / 864e5));
   $('credTx').textContent = `Usar meu crédito de indicação (${cu.length} ${cu.length > 1 ? 'disponíveis' : 'disponível'} de ${CUP}%; o mais próximo vence em ${dias} dia${dias > 1 ? 's' : ''})`;
 }
-function showEst(){ if(hr){ $('credBox').hidden = true; $('est').hidden = false; $('est').innerHTML = `<small>Reserva por horas · ${hrTxt(hr)}</small><b>R$ ${brl(HR.v*hr)}</b><small>Até ${(HR.km*hr).toLocaleString('pt-BR')} km inclusos · excedente: R$ ${brl(T.km)} por km e R$ ${brl(T.min)} por minuto</small>`; return; } if(dia){ $('credBox').hidden = true; $('est').hidden = false; $('est').innerHTML = `<small>Reserva do dia todo · 12 horas (${DIA.ini} às ${DIA.fim})</small><b>R$ ${brl(DIA.v)}</b><small>${DIA.km > 0 ? 'Até ' + DIA.km.toLocaleString('pt-BR') + ' km inclusos · ' : ''}hora extra R$ ${brl(DIA.hx)} · hotel de pernoite à parte</small>`; return; } credUI(); if(!est) return; $('est').hidden = false;
+function showEst(){ if(hr || dia) $('estTop').hidden = true; if(hr){ $('credBox').hidden = true; $('est').hidden = false; $('est').innerHTML = `<small>Reserva por horas · ${hrTxt(hr)}</small><b>R$ ${brl(HR.v*hr)}</b><small>Até ${(HR.km*hr).toLocaleString('pt-BR')} km inclusos · excedente: R$ ${brl(T.km)} por km e R$ ${brl(T.min)} por minuto</small>`; return; } if(dia){ $('credBox').hidden = true; $('est').hidden = false; $('est').innerHTML = `<small>Reserva do dia todo · 12 horas (${DIA.ini} às ${DIA.fim})</small><b>R$ ${brl(DIA.v)}</b><small>${DIA.km > 0 ? 'Até ' + DIA.km.toLocaleString('pt-BR') + ' km inclusos · ' : ''}hora extra R$ ${brl(DIA.hx)} · hotel de pernoite à parte</small>`; return; } credUI(); if(!est){ $('estTop').hidden = true; return; } $('est').hidden = false;
+  { const dn = $('pag').value === 'din' && desc() > 0 && totCheio() > tot(); $('estTop').hidden = false; $('estTop').innerHTML = `<small>Valor estimado da corrida${est.aprox ? ' (aproximado)' : ''}${Object.keys(CAT).length > 1 ? ' · ' + CAT[cat].nome : ''}</small><b>≈ R$ ${brl(tot())}</b><small class="d">${est.km.toLocaleString('pt-BR',{maximumFractionDigits:1})} km · cerca de ${Math.round(est.min)} min${nAdd() ? ' · com adicional noturno' : ''}${dn ? ' · você economiza R$ ' + brl(totCheio() - tot()) : ''}</small>`; }
   $('est').innerHTML = `<small>Estimativa${est.aprox ? ' aproximada' : ''}</small>${$('pag').value === 'din' && desc() > 0 && totCheio() > tot() ? `<small>Valor normal: <s>R$ ${brl(totCheio())}</s></small>` : ''}<b>≈ R$ ${brl(tot())}</b>${$('pag').value === 'din' && desc() > 0 && totCheio() > tot() ? `<small><b style="display:inline">Você economiza R$ ${brl(totCheio() - tot())}</b></small>` : ''}${rio() ? '<small>Pedágio incluso · valor mínimo de R$ 1.000,00 para o Rio</small>' : ''}<small>${est.km.toLocaleString('pt-BR',{maximumFractionDigits:1})} km · cerca de ${Math.round(est.min)} min${par ? ' · inclui parada ' + parTxt : ''}${nAdd() ? ' · inclui adicional noturno de ' + String(NT).replace('.', ',') + '%' : ''}${desc() ? ' · com ' + String(desc()).replace('.', ',') + '% de desconto (' + descTxt() + ')' : ''}</small>`; }
 function setQuando(){ const d = new Date(Date.now() + 30*60000), p = n => String(n).padStart(2, '0'); $('quando').min = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; showEst(); }
 const rd = (p, k) => p ? {[k + 'La']: Math.round(p.la*100)/100, [k + 'Lo']: Math.round(p.lo*100)/100} : {}; // coordenadas arredondadas (~1 km): só para calcular o deslocamento da agenda
@@ -440,11 +457,12 @@ const dia0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getT
 const horaOk = () => { const p = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()); const h = +p.find(x=>x.type==='hour').value % 24, m = +p.find(x=>x.type==='minute').value; return h*60 + m >= 5*60 && h*60 + m <= 21*60 + 30; };
 const HORA_MSG = 'Os agendamentos só podem ser feitos entre 05:00 e 21:30. Fora desse horário, volte às 05:00 para agendar (a partida pode ser em qualquer horário).';
 async function chkSlot(){
-  const el = $('qAv'), v = $('quando').value; el.textContent = ''; if(!agendar || !v) return true;
+  const el = $('qAv'), v = $('quando').value; el.textContent = ''; if(!agendar || !v){ if(catLock){ catLock = null; drawCats(); } return true; }
   if(!mid){ el.style.color = '#e5484d'; el.textContent = 'Escolha o carro acima para conferir o horário.'; return false; }
   const ts = new Date(v).getTime(); if(ts < Date.now() + 25*60000){ el.style.color = '#e5484d'; el.textContent = 'Escolha um horário com pelo menos 30 minutos de antecedência.'; return false; }
   if(!horaOk()){ el.style.color = '#e5484d'; el.textContent = HORA_MSG; return false; }
   const tk = ++slotTk;
+  if(Object.keys(CAT).length > 1){ const lk = await travaDia(ts); if(tk !== slotTk) return true; if(lk !== catLock){ catLock = lk; drawCats(); } if(lk && lk !== cat){ el.style.color = '#e5484d'; el.textContent = `Neste dia o motorista já tem agendamento na categoria ${catNome(lk)}. Escolha essa categoria ou outro dia.`; return false; } }
   try{ const pl = (dia || hr) ? null : rioPlan(addr('o'), addr('d'), est ? est.min : 0, pO, pD), o = await ocupado(dia ? dia0(ts) : ts, dia ? 1440 : hr ? durTotal(hr*60) : (pl ? pl.mins : durTotal(est ? est.min : 30)), !!pl, pl ? pl.pre : 0, dia ? [ts, ts + DIA.min*60000] : null, pl); if(tk !== slotTk) return true;
     if(o && dia){ el.style.color = '#e5484d'; el.textContent = 'Data indisponível: ' + (o.bloq ? 'não há atendimento nesse período.' : 'já existe corrida agendada nesse dia.') + ' Escolha outra data.'; return false; }
     if(o && o.bloq){ el.style.color = '#e5484d'; el.textContent = 'Horário indisponível: não há atendimento nesse horário. Escolha outro horário ou outro dia.'; return false; }
@@ -464,6 +482,31 @@ function setDia(on){ if(on && hr){ hr = 0; $('hrCk').checked = false; $('hrBox')
 function setHr(on){ if(on && dia){ $('diaCk').checked = false; setDia(false); } hr = on ? +$('hrN').value : 0; $('hrBox').hidden = !on;
   if(on){ $('bEst').hidden = true; $('dinBox').hidden = true; } else if(!dia){ $('bEst').hidden = !temTarifa; dinAv(); }
   chkSlot(); showEst(); }
+// ---- categorias: escolha, tarifa e trava de categoria por dia (o 1º agendamento do dia define a categoria) ----
+function drawCats(){
+  const ids = Object.keys(CAT); $('fCat').hidden = ids.length < 2; if(ids.length < 2) return;
+  const seg = $('catSeg'); seg.replaceChildren();
+  ids.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = CAT[k].nome; b.setAttribute('aria-pressed', k === cat ? 'true' : 'false'); b.disabled = !!(catLock && catLock !== k); b.onclick = () => setCat(k); seg.append(b); });
+  $('catAv').textContent = catLock ? `Neste dia só há agendamento na categoria ${catNome(catLock)}.` : (CAT[cat].mod ? CAT[cat].mod : '');
+}
+function setCat(k){
+  if(!CAT[k] || k === cat) return;
+  cat = k; T = tarK(k);
+  if(k !== 'p'){ if(hr){ $('hrCk').checked = false; setHr(false); } if(dia){ $('diaCk').checked = false; setDia(false); } $('fHr').hidden = true; $('fDia').hidden = true; }
+  else{ $('fHr').hidden = !(HR.v > 0); $('fDia').hidden = !(DIA.v > 0); }
+  if(est) est.v = Math.max(T.band, est.km*T.km) + est.min*T.min;
+  drawCats(); showEst(); chkSlot();
+}
+async function travaDia(ts){
+  try{
+    const db = await Promise.race([loadFB(), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 6000))]);
+    const v = (await Promise.race([db.ref('pub').once('value'), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 6000))])).val() || {};
+    const dk = t => new Date(t).toLocaleDateString('en-CA', {timeZone: 'America/Sao_Paulo'}), d0 = dk(ts); let best = null;
+    Object.keys(v).forEach(k => { const x = v[k]; if(!x || !x.a || x.s === 'cancelado' || (x.mid || 'luiz') !== mid) return; if(cur && cur.pid === k) return; if(dk(x.a) !== d0) return; if(!best || (x.c || 0) < (best.c || 0)) best = x; });
+    return best ? (best.k || 'p') : null;
+  }catch(e){ return null; }
+}
+drawCats();
 if(HR.v > 0){ $('fHr').hidden = false; $('hrTx').textContent = `Reservar o carro por horas: R$ ${brl(HR.v)} por hora`;
   for(let h = HR.min; h <= HR.max; h += 0.5){ const o = document.createElement('option'); o.value = h; o.textContent = `${hrTxt(h)} · R$ ${brl(HR.v*h)}`; $('hrN').append(o); }
   $('hrSm').textContent = `Mínimo de 1 hora e depois de 30 em 30 minutos. ${HR.km.toLocaleString('pt-BR')} km inclusos por hora. Valor fixo, sem descontos. O que passar do tempo ou dos km é cobrado por minuto e por km. O destino é opcional: combine o roteiro com o motorista.`;
@@ -483,9 +526,9 @@ const addr = p => { if(p === 'xs0') return $('xS').value.trim();
    const g = id => $(p + id).value.trim(); return [[g('Rua'), g('Num')].filter(Boolean).join(', '), g('Bai'), g('Cid')].filter(Boolean).join(' - '); };
 const addrQ = (p, simples) => { const g = id => $(p + id).value.trim(); return [[g('Rua'), simples ? '' : g('Num')].filter(Boolean).join(' '), simples ? '' : g('Bai'), g('Cid'), 'Brasil'].filter(Boolean).join(', '); };
 let tmr;
-const auto = () => { clearTimeout(tmr); tmr = setTimeout(() => { if(temTarifa && $('oRua').value.trim() && $('dRua').value.trim() && !est) calcular().catch(() => {}); }, 2000); };
-['oRua', 'oNum', 'oBai', 'oCid'].forEach(id => $(id).oninput = () => { pO = null; est = null; $('est').hidden = true; auto(); });
-['dRua', 'dNum', 'dBai', 'dCid'].forEach(id => $(id).oninput = () => { pD = null; est = null; $('est').hidden = true; auto(); });
+const auto = () => { clearTimeout(tmr); tmr = setTimeout(() => { if(temTarifa && $('oRua').value.trim() && $('dRua').value.trim() && !est) calcular().catch(() => {}); }, 900); };
+['oRua', 'oNum', 'oBai', 'oCid'].forEach(id => $(id).oninput = () => { pO = null; est = null; $('est').hidden = true; $('estTop').hidden = true; auto(); });
+['dRua', 'dNum', 'dBai', 'dCid'].forEach(id => $(id).oninput = () => { pD = null; est = null; $('est').hidden = true; $('estTop').hidden = true; auto(); });
 
 async function geoReverse(la, lo){
   try{
@@ -552,7 +595,7 @@ function ligarBusca(p){
         b.append(t, s2); b.onclick = () => { const rua = [x.nome, x.rua].filter((v, i, a) => v && a.indexOf(v) === i).join(' - ') || x.nome;
           $(p + 'Rua').value = rua.slice(0, 120); $(p + 'Num').value = x.num || ''; $(p + 'Bai').value = x.bai || ''; $(p + 'Cid').value = x.cid || 'Macaé';
           if(p === 'o'){ pO = {la: x.la, lo: x.lo}; gps = false; } else pD = {la: x.la, lo: x.lo};
-          est = null; $('est').hidden = true; inp.value = ''; box.replaceChildren(); box.innerHTML = '<p class="hint">✓ Local selecionado. Confira o endereço abaixo.</p>'; if(temTarifa && pO && pD) calcular().catch(() => {}); else auto(); };
+          est = null; $('est').hidden = true; $('estTop').hidden = true; inp.value = ''; box.replaceChildren(); box.innerHTML = '<p class="hint">✓ Local selecionado. Confira o endereço abaixo.</p>'; if(temTarifa && pO && pD) calcular().catch(() => {}); else auto(); };
         box.appendChild(b); }); }, 450); };
 }
 ligarBusca('o'); ligarBusca('d');
@@ -617,14 +660,14 @@ function mapaPonto(p){
     const rua = [r.nome, r.rua].filter((v, i, a) => v && a.indexOf(v) === i).join(' - ') || 'Ponto marcado no mapa';
     f('Rua').value = rua.slice(0, 120); f('Num').value = r.num || ''; f('Bai').value = r.bai || ''; f('Cid').value = r.cid || 'Macaé';
     if(p === 'o'){ pO = {la: r.la, lo: r.lo}; gps = false; } else pD = {la: r.la, lo: r.lo};
-    est = null; $('est').hidden = true; if(temTarifa && pO && pD) calcular().catch(() => {}); else auto(); });
+    est = null; $('est').hidden = true; $('estTop').hidden = true; if(temTarifa && pO && pD) calcular().catch(() => {}); else auto(); });
 }
 $('oMap').onclick = () => mapaPonto('o'); $('dMap').onclick = () => mapaPonto('d');
 let gps = false, outro = false;
 function setOutro(v){
   outro = v; $('bMim').setAttribute('aria-pressed', !v); $('bOutro').setAttribute('aria-pressed', v);
   $('fPass').hidden = !v; $('loc').hidden = v;
-  if(v && gps){ gps = false; pO = null; est = null; $('est').hidden = true; ['oRua', 'oNum', 'oBai'].forEach(id => $(id).value = ''); }
+  if(v && gps){ gps = false; pO = null; est = null; $('est').hidden = true; $('estTop').hidden = true; ['oRua', 'oNum', 'oBai'].forEach(id => $(id).value = ''); }
   $('sub').textContent = v ? 'Informe onde buscar o passageiro e para onde ele vai.' : 'Informe partida e destino e envie o pedido.';
 }
 $('bMim').onclick = () => setOutro(false); $('bOutro').onclick = () => setOutro(true);
@@ -632,7 +675,7 @@ $('loc').onclick = () => {
   const b = $('loc'); if(!navigator.geolocation){ b.textContent = 'Sem GPS'; return; }
   b.disabled = true; b.textContent = 'Localizando…';
   navigator.geolocation.getCurrentPosition(async p => {
-    pO = {la:p.coords.latitude, lo:p.coords.longitude}; gps = true; est = null; $('est').hidden = true;
+    pO = {la:p.coords.latitude, lo:p.coords.longitude}; gps = true; est = null; $('est').hidden = true; $('estTop').hidden = true;
     const t = await geoReverse(pO.la, pO.lo) || {};
     $('oRua').value = t.rua || 'Minha localização atual (GPS)'; $('oNum').value = t.num || ''; $('oBai').value = t.bai || ''; if(t.cid) $('oCid').value = t.cid;
     if(!t.rua) $('oRua').select();
@@ -702,6 +745,7 @@ $('f').onsubmit = async e => {
   if(rio() && !dia && !hr) L.push('Pedágio incluso · valor mínimo de R$ 1.000,00');
   L.push(`Pagamento: ${pagTxt()}`);
   const obs = obsFinal(); if(obs) L.push(`Obs.: ${obs}`);
+  if(cat !== 'p') L.push(`Categoria: ${catNome(cat)}`);
   if(!dia && !hr) L.push(`Rota: ${mapa}`);
   const msg = L.join('\n'), mf = motObj() ? String(motObj().fone || '').replace(/\D/g, '') : '', WN = mid !== 'luiz' && mf.length >= 10 ? (mf.startsWith('55') ? mf : '55' + mf) : W, wa = `https://wa.me/${WN}?text=${encodeURIComponent(msg)}`;
   const g = $('go'); g.disabled = true; g.textContent = 'Enviando…';
@@ -715,14 +759,15 @@ $('f').onsubmit = async e => {
     if(agendar){ f.a = new Date($('quando').value).getTime(); }
     if(dia) f.dia = 1;
     if(hr){ f.hr = hr; f.hv = Math.round(HR.v*hr*100)/100; f.hk = HR.km*hr; }
+    if(cat !== 'p') f.cx = cat;
     if(pO){ f.oLa = pO.la; f.oLo = pO.lo; } if(pD){ f.dLa = pD.la; f.dLo = pD.lo; }
     for(const k of ['nome', 'passageiro']) f[k] = f[k].slice(0, 80);
     f.partida = f.partida.slice(0, 200); f.destino = f.destino.slice(0, 200); f.obs = ('Pgto: ' + pagTxt() + (f.obs ? '. ' + f.obs : '')).slice(0, 300);
     const up = {}; up[filaPath(mid, sid)] = f; up['pub/' + pid] = dia ? {c: TS, s: 'aguardando', m, a: dia0(f.a)} : agendar ? Object.assign({c: TS, s: 'aguardando', m, a: f.a}, rd(pO, 'o'), rd(pD, 'd')) : {c: TS, s: 'aguardando', m};
-    up['pub/' + pid].mid = mid;
+    up['pub/' + pid].mid = mid; if(cat !== 'p') up['pub/' + pid].k = cat;
     await Promise.race([db.ref().update(up), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 8000))]);
     if(mid === 'luiz') avisar(dia ? 'Nova RESERVA do dia todo' : hr ? 'Nova RESERVA por horas' : agendar ? 'Novo AGENDAMENTO de corrida' : 'Novo pedido de corrida');
-    const sv = {sid, pid, wa, mid, t: Date.now()}; if(f.a) sv.a = f.a; if(dia) sv.dia = 1; if(hr) sv.hr = hr;
+    const sv = {sid, pid, wa, mid, t: Date.now()}; if(f.a) sv.a = f.a; if(dia) sv.dia = 1; if(hr) sv.hr = hr; if(cat !== 'p') sv.k = cat;
     { const g = id => $('o' + id).value.trim(); sv.po = {rua: g('Rua'), num: g('Num'), bai: g('Bai'), cid: g('Cid')}; sv.pt = o; sv.pc = pO ? {la: pO.la, lo: pO.lo} : null; sv.dc = pD ? {la: pD.la, lo: pD.lo} : null; sv.ps = par ? addr('s') : ''; sv.pg = $('pag').value; sv.cp = f.cp || 0; sv.ci = f.ci || 0; sv.rio = rio() ? 1 : 0; sv.dt = d.slice(0, 200); if(est) sv.es = {v: est.v, km: est.km, min: est.min, ap: !!est.aprox}; }
     try{ localStorage.setItem('sm_ped', JSON.stringify(sv)); }catch(x){}
     accLog(true);
@@ -957,13 +1002,13 @@ $('xSalvar').onclick = async () => {
     let estNova = null;
     if(km != null){
       const hh = new Date(ts || Date.now()).getHours(), noite = cur.a && NT > 0 && (hh >= 22 || hh < 5), dsc = Math.max((cur.pg === 'din' && DD > 0) ? DD : 0, Number(cur.cp) || 0, Number(cur.ci) || 0);
-      const v0 = Math.max(T.band, km*T.km) + min*T.min, ev2 = Math.round(v0 * (1 + (noite ? NT : 0)/100) * 100) / 100, tt = Math.round((ev2 + (xPar ? PAR : 0)) * (1 - dsc/100) * 100) / 100; if(cur.rio || rioTxt(novoO) || rioTxt(cur.dt)) tt = Math.max(tt, RIO_MIN);
+      const TT = tarK(cur.k), v0 = Math.max(TT.band, km*TT.km) + min*TT.min, ev2 = Math.round(v0 * (1 + (noite ? NT : 0)/100) * 100) / 100, tt = Math.round((ev2 + (xPar ? PAR : 0)) * (1 - dsc/100) * 100) / 100; if(cur.rio || rioTxt(novoO) || rioTxt(cur.dt)) tt = Math.max(tt, RIO_MIN);
       estNova = `R$ ${brl(tt)} · ${km.toLocaleString('pt-BR', {maximumFractionDigits: 1})} km`; up[B + 'estim'] = estNova; up[P + 'm'] = (() => { const pl = rioPlan(novoO, cur.dt || (cur.rio ? 'galeao' : ''), min, pc, cur.dc || null); return pl ? pl.mins : durTotal(min); })();
     }
     const db = await Promise.race([loadFB(), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 8000))]);
     await Promise.race([db.ref().update(up), new Promise((_, rj) => setTimeout(() => rj(new Error('t')), 8000))]);
     cur.po = {rua: $('xoRua').value.trim(), num: $('xoNum').value.trim(), bai: $('xoBai').value.trim(), cid: $('xoCid').value.trim()}; cur.pt = novoO; cur.pc = {la: pc.la, lo: pc.lo}; cur.ps = xPar ? addr('xs0') : ''; if(cur.a) cur.a = ts;
-    if(km != null) cur.es = {v: Math.max(T.band, km*T.km) + min*T.min, km, min, ap: aprox};
+    if(km != null){ const TT = tarK(cur.k); cur.es = {v: Math.max(TT.band, km*TT.km) + min*TT.min, km, min, ap: aprox}; }
     try{ localStorage.setItem('sm_ped', JSON.stringify(cur)); }catch(x){}
     if(mid2 === 'luiz') avisar('Cliente ALTEROU o pedido (horário/partida/parada)');
     $('xFecha').onclick(); $('stD').textContent = 'Alterações enviadas ao motorista' + (estNova ? '. Nova estimativa: ' + estNova : '') + '.';
