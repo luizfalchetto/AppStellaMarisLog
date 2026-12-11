@@ -213,7 +213,7 @@ legend{padding:0;margin-bottom:6px;font:700 16px "Barlow Condensed",sans-serif;l
     <div class="field"><label for="obs">Observações (opcional)</label><textarea id="obs" placeholder="Ponto de referência, nº de passageiros, bagagem…"></textarea></div>
     <div class="field" id="fCat" hidden><label>Categoria do carro</label><div class="seg" id="catSeg" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr))"></div><small id="catAv" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
     <div class="est" id="est" hidden></div>
-    <button class="mini" type="button" id="bEst" hidden>Calcular estimativa de valor</button>
+    <button class="mini" type="button" id="bEst" hidden style="display:none">Calcular estimativa de valor</button>
     <p class="err" id="err" hidden></p>
     <button class="go" type="submit" id="go">Enviar pedido</button>
     <p class="hint">Você acompanha o status aqui. O valor final é calculado pelo app.</p>
@@ -265,7 +265,7 @@ const num = k => { const v = parseFloat(String(q.get(k) || '').replace(',', '.')
 let T = (q.has('b') || q.has('k') || q.has('m')) ? {band: num('b'), km: num('k'), min: num('m')} : {band: 5.5, km: 5, min: 0.4};
 // CATEGORIAS: Premium = tarifas do link (b, k, m). Executiva (xb, xk, xm, xn) e Moto (ob, ok, om, on) só existem se o link trouxer a tarifa (o motorista só liga quando tem o veículo e o documento cadastrados).
 const CAT = {p: {nome: 'Premium', mod: '', T}};
-[['x', 'Executiva', 'xb', 'xk', 'xm', 'xn'], ['o', 'Moto', 'ob', 'ok', 'om', 'on']].forEach(([id, nome, b, k, m, n]) => { const t = {band: num(b), km: num(k), min: num(m)}; if(t.band > 0 || t.km > 0 || t.min > 0) CAT[id] = {nome, mod: String(q.get(n) || '').slice(0, 40), T: t}; });
+[['x', 'Executiva', 'xb', 'xk', 'xm', 'xn']].forEach(([id, nome, b, k, m, n]) => { const t = {band: num(b), km: num(k), min: num(m)}; if(t.band > 0 || t.km > 0 || t.min > 0) CAT[id] = {nome, mod: String(q.get(n) || '').slice(0, 40), T: t}; });
 let cat = 'p', catLock = null;
 const tarK = k => (CAT[k] || CAT.p).T;
 const catNome = k => (CAT[k] ? CAT[k].nome : ({p: 'Premium', x: 'Executiva', o: 'Moto'})[k] || 'outra');
@@ -497,6 +497,7 @@ function setCat(k){
   if(k !== 'p'){ if(hr){ $('hrCk').checked = false; setHr(false); } if(dia){ $('diaCk').checked = false; setDia(false); } $('fHr').hidden = true; $('fDia').hidden = true; }
   else{ $('fHr').hidden = !(HR.v > 0); $('fDia').hidden = !(DIA.v > 0); }
   if(est) est.v = Math.max(T.band, est.km*T.km) + est.min*T.min;
+  else if(temTarifa && !dia && !hr && $('oRua').value.trim() && $('dRua').value.trim()) calcular().catch(() => {});
   drawCats(); showEst(); chkSlot();
 }
 async function travaDia(ts){
