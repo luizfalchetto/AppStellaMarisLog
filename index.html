@@ -324,6 +324,37 @@ h3{font:700 15px var(--f-cond);letter-spacing:.12em;text-transform:uppercase;col
     <div class="field"><label for="cPix">Chave Pix</label><input id="cPix" type="text" autocomplete="off"></div>
     <div class="field"><label for="cNot">Adicional noturno — partida entre 22h e 05h (%)</label><input id="cNot" type="text" inputmode="decimal" placeholder="30"></div>
     <div class="field"><label for="cPar">Parada adicional (R$, valor fixo por parada)</label><div class="money"><input id="cPar" type="text" inputmode="decimal" placeholder="3,00"></div></div>
+    <h3>Categoria em que estou rodando</h3>
+    <p class="hint">Define as tarifas das suas corridas manuais. Os valores acima (Bandeirada, km, minuto) são da categoria Premium.</p>
+    <div class="field"><label for="cCatDia">Veículo do dia</label><select id="cCatDia"><option value="p">Premium</option></select></div>
+    <h3>Categoria Executiva (sedã)</h3>
+    <p class="hint">Só aparece para o cliente quando estiver marcada, com documento cadastrado, modelo, placa e algum valor preenchido. Os valores começam vazios: preencha e atualize conforme o combustível. Depois de salvar, copie o link do cliente de novo.</p>
+    <div class="field"><label class="ck" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cxAt" style="width:22px;height:22px;flex:none"><span>Oferecer esta categoria ao cliente</span></label></div>
+    <div class="field"><label class="ck" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cxDoc" style="width:22px;height:22px;flex:none"><span>Documento do veículo cadastrado</span></label></div>
+    <div class="grid2">
+      <div class="field"><label for="cxMod">Modelo</label><input id="cxMod" type="text" autocomplete="off" placeholder="Ex.: Fiat Cronos"></div>
+      <div class="field"><label for="cxPla">Placa</label><input id="cxPla" type="text" autocomplete="off"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="cxBand">Bandeirada</label><div class="money"><input id="cxBand" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="cxKm">Por km</label><div class="money"><input id="cxKm" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="cxMin">Por minuto de corrida</label><div class="money"><input id="cxMin" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="cxEsp">Por minuto de espera</label><div class="money"><input id="cxEsp" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+    </div>
+    <h3>Categoria Moto</h3>
+    <p class="hint">Só aparece para o cliente quando estiver marcada, com documento cadastrado, modelo, placa e algum valor preenchido. Os valores começam vazios: preencha e atualize conforme o combustível. Depois de salvar, copie o link do cliente de novo.</p>
+    <div class="field"><label class="ck" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="coAt" style="width:22px;height:22px;flex:none"><span>Oferecer esta categoria ao cliente</span></label></div>
+    <div class="field"><label class="ck" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="coDoc" style="width:22px;height:22px;flex:none"><span>Documento do veículo cadastrado</span></label></div>
+    <div class="grid2">
+      <div class="field"><label for="coMod">Modelo</label><input id="coMod" type="text" autocomplete="off" placeholder="Ex.: Honda CG 160"></div>
+      <div class="field"><label for="coPla">Placa</label><input id="coPla" type="text" autocomplete="off"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="coBand">Bandeirada</label><div class="money"><input id="coBand" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="coKm">Por km</label><div class="money"><input id="coKm" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="coMin">Por minuto de corrida</label><div class="money"><input id="coMin" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="field"><label for="coEsp">Por minuto de espera</label><div class="money"><input id="coEsp" type="text" inputmode="decimal" placeholder="0,00"></div></div>
+    </div>
     <h3>Reserva do dia todo (12 horas)</h3>
     <p class="hint">Deixe o valor do pacote vazio para desligar a opção. Depois de salvar, copie o link do cliente de novo.</p>
     <div class="field"><label for="cDiaV">Valor do pacote de 12 horas (R$)</label><div class="money"><input id="cDiaV" type="text" inputmode="decimal" placeholder="0,00"></div></div>
@@ -623,7 +654,7 @@ $('nCli').oninput = () => { const c = cliList().find(x => x.nome.toLowerCase() =
 /* ---------- actions ---------- */
 function newRide(tipo, agendado, cliente, fone, direto){
   const now = Date.now();
-  ride = {id: now, tipo, agendado, cliente, fone, cfg: Object.assign({}, cfg), fase: direto ? 'corrida' : 'indo',
+  ride = {id: now, tipo, agendado, cliente, fone, cfg: cfgCat(cfg.catDia), fase: direto ? 'corrida' : 'indo',
           criado: now, chegada: null, inicio: direto ? now : null, fim: null, m: 0, last: null, kmManual: null, dyn: null};
   save(); keepAwake(true); if(direto){ startGps(); capEnd(ride, 'orig'); } render();
 }
@@ -894,13 +925,22 @@ function openCfg(){
   $('cfNome').value = cfg.nome; $('cfPlaca').value = cfg.placa; $('cModelo').value = cfg.modelo || '';
   $('cBand').value = fmtIn(cfg.band); $('cKm').value = fmtIn(cfg.km); $('cMin').value = fmtIn(cfg.min); $('cEsp').value = fmtIn(cfg.esp);
   $('cArr').value = String(cfg.arred); $('cPar').value = String(cfg.par != null ? cfg.par : 3).replace('.', ','); $('cMsg').value = cfg.msg; $('cEmp').value = cfg.empresa || ''; $('cCnpj').value = cfg.cnpj || ''; $('cWhats').value = cfg.whats || ''; $('cDesc').value = String(cfg.desc != null ? cfg.desc : 5).replace('.', ','); $('cPix').value = cfg.pix || ''; $('cMeta').value = fmtIn(cfg.meta); $('cHrV').value = cfg.hrV ? fmtIn(cfg.hrV) : ''; $('cHrKm').value = String(cfg.hrKm != null ? cfg.hrKm : 50).replace('.', ','); $('cRisco').value = (cfg.risco || []).join('\n'); $('cDiaV').value = cfg.diaV ? fmtIn(cfg.diaV) : ''; $('cDiaKm').value = cfg.diaKm ? String(cfg.diaKm).replace('.', ',') : ''; $('cDiaKmEx').value = cfg.diaKmEx ? fmtIn(cfg.diaKmEx) : ''; $('cDiaHx').value = fmtIn(cfg.diaHx != null ? cfg.diaHx : 300); $('cNot').value = String(cfg.noturno != null ? cfg.noturno : 30).replace('.', ',');
+  { const cx = cfg.cx || {}; [['x','cx'],['o','co']].forEach(([k, id]) => { const c = cx[k] || {}; $(id+'At').checked = !!c.at; $(id+'Doc').checked = !!c.doc; $(id+'Mod').value = c.mod || ''; $(id+'Pla').value = c.pla || ''; $(id+'Band').value = c.band ? fmtIn(c.band) : ''; $(id+'Km').value = c.km ? fmtIn(c.km) : ''; $(id+'Min').value = c.min ? fmtIn(c.min) : ''; $(id+'Esp').value = c.esp ? fmtIn(c.esp) : ''; }); catDiaOpts(); }
   show('sCfg', true);
 }
+const lerCx = () => { const o = {}; [['x','cx'],['o','co']].forEach(([k, id]) => { o[k] = {at:$(id+'At').checked, doc:$(id+'Doc').checked, mod:$(id+'Mod').value.trim(), pla:$(id+'Pla').value.trim().toUpperCase(), band:numIn($(id+'Band').value), km:numIn($(id+'Km').value), min:numIn($(id+'Min').value), esp:numIn($(id+'Esp').value)}; }); return o; };
+const catOk = c => !!(c && c.at && c.doc && c.mod && c.pla && (c.band > 0 || c.km > 0 || c.min > 0));
+const CATN = {p:'Premium', x:'Executiva', o:'Moto'};
+function catDiaOpts(){ const sel = $('cCatDia'), cx = cfg.cx || {}, atual = cfg.catDia || 'p'; sel.replaceChildren(new Option('Premium', 'p')); [['x','Executiva'],['o','Moto']].forEach(([k, n]) => { if(catOk(cx[k])) sel.append(new Option(n, k)); }); sel.value = [...sel.options].some(o => o.value === atual) ? atual : 'p'; }
+const cfgCat = k => { const c = (cfg.cx || {})[k]; return (k && k !== 'p' && catOk(c)) ? Object.assign({}, cfg, {band:c.band, km:c.km, min:c.min, esp:c.esp, modelo:c.mod, placa:c.pla, cat:k}) : Object.assign({}, cfg); };
+const diaKey = t => new Date(t).toLocaleDateString('en-CA', {timeZone:'America/Sao_Paulo'});
+function catPrimeira(a){ let b = null; Object.values(filaData || {}).forEach(x => { if(x && x.a && x.s !== 'cancelado' && diaKey(x.a) === diaKey(a) && (!b || (x.c || 0) < (b.c || 0))) b = x; }); return b ? (b.cx || 'p') : null; }
 $('fCfg').onsubmit = e => {
   e.preventDefault();
   cfg = {nome:$('cfNome').value.trim(), placa:$('cfPlaca').value.trim().toUpperCase(), modelo:$('cModelo').value.trim(), band:numIn($('cBand').value),
-         km:numIn($('cKm').value), min:numIn($('cMin').value), esp:numIn($('cEsp').value), arred:Number($('cArr').value), msg:$('cMsg').value.trim(), empresa:$('cEmp').value.trim(), cnpj:$('cCnpj').value.trim(), whats:$('cWhats').value.replace(/\D/g,''), taxaDeb:0, taxaCre:0, semTaxa:true, desc:numIn($('cDesc').value), pix:$('cPix').value.trim(), meta:numIn($('cMeta').value), noturno:numIn($('cNot').value), par:numIn($('cPar').value), diaV:numIn($('cDiaV').value), diaKm:numIn($('cDiaKm').value), diaKmEx:numIn($('cDiaKmEx').value), diaHx:numIn($('cDiaHx').value), risco:riscoLista(), hrV:numIn($('cHrV').value), hrKm:(numIn($('cHrKm').value) || 50), d10:1};
+         km:numIn($('cKm').value), min:numIn($('cMin').value), esp:numIn($('cEsp').value), arred:Number($('cArr').value), msg:$('cMsg').value.trim(), empresa:$('cEmp').value.trim(), cnpj:$('cCnpj').value.trim(), whats:$('cWhats').value.replace(/\D/g,''), taxaDeb:0, taxaCre:0, semTaxa:true, desc:numIn($('cDesc').value), pix:$('cPix').value.trim(), meta:numIn($('cMeta').value), noturno:numIn($('cNot').value), par:numIn($('cPar').value), diaV:numIn($('cDiaV').value), diaKm:numIn($('cDiaKm').value), diaKmEx:numIn($('cDiaKmEx').value), diaHx:numIn($('cDiaHx').value), risco:riscoLista(), hrV:numIn($('cHrV').value), hrKm:(numIn($('cHrKm').value) || 50), d10:1, cx:lerCx(), catDia:$('cCatDia').value || 'p'};
   store.set('tx_cfg', cfg); show('sCfg', false); render();
+  { const hoje = catPrimeira(Date.now()); if(hoje && hoje !== (cfg.catDia || 'p')) setTimeout(() => toast('Atenção: hoje já há agendamento na categoria ' + CATN[hoje] + '. Mantenha esse veículo hoje.'), 2600); }
   toast(ride && ride.fase !== 'fim' ? 'Tarifas salvas. Valem a partir da próxima corrida.' : 'Tarifas salvas');
 };
 $('bLink').onclick = async () => {
@@ -909,6 +949,7 @@ $('bLink').onclick = async () => {
   const n = s => String(s || '').replace('.', ',');
   const u = new URL('pedir.html', location.href);
   u.search = new URLSearchParams({w, n:($('cEmp').value.trim() || 'Stella Maris Logistics'), b:n(numIn($('cBand').value)), k:n(numIn($('cKm').value)), m:n(numIn($('cMin').value)), e:n(numIn($('cEsp').value)), nt:n(numIn($('cNot').value)), dd:n(numIn($('cDesc').value))}); if(numIn($('cDiaV').value) > 0){ const dq = {dv:numIn($('cDiaV').value), dk:numIn($('cDiaKm').value), dke:numIn($('cDiaKmEx').value), dhx:numIn($('cDiaHx').value)}; Object.keys(dq).forEach(k => u.searchParams.set(k, n(dq[k]))); } u.search = u.searchParams.toString();
+  { const cx = lerCx(); [['x',['xb','xk','xm','xe','xn']],['o',['ob','ok','om','oe','on']]].forEach(([k, ks]) => { const c = cx[k]; if(!catOk(c)) return; u.searchParams.set(ks[0], n(c.band)); u.searchParams.set(ks[1], n(c.km)); u.searchParams.set(ks[2], n(c.min)); u.searchParams.set(ks[3], n(c.esp)); u.searchParams.set(ks[4], c.mod); }); }
   if(numIn($('cHrV').value) > 0){ u.searchParams.set('hv', n(numIn($('cHrV').value))); u.searchParams.set('hk', n(numIn($('cHrKm').value) || 50)); }
   { const rl = riscoLista(); if(rl.length) u.searchParams.set('ar', rl.join('|')); }
   try{ await navigator.clipboard.writeText(u.href); toast('Link copiado. Mande ao cliente.'); }catch(e){ prompt('Copie o link:', u.href); }
@@ -1507,6 +1548,7 @@ function aceitar(sid){
   if(pri && !confirm('Há corrida AGENDADA (prioridade) às ' + hhmm(pri.a) + '. Aceitar este pedido mesmo assim?')) return;
   if(ride && ride.fase !== 'fim'){ toast('Termine ou cancele a corrida em andamento antes de aceitar outra.'); return; }
   newRide('avulsa', null, it.passageiro || it.nome || '', (it.passageiro ? it.foneP : it.fone) || '', false);
+  if(it.cx) ride.cfg = cfgCat(it.cx);
   ride.orig = it.partida || ''; ride.dest = it.destino || ''; ride.obs = it.obs || ''; ride.mc = /^[A-Z0-9]{4,12}$/.test(it.mc || '') ? it.mc : ''; if(it.parada){ ride.par = true; ride.parEnd = it.parada; }
   ride.fila = {sid, pid: it.pid, s: 'aceito', oLa: it.oLa, oLo: it.oLo, dLa: it.dLa, dLo: it.dLo, partida: it.partida, destino: it.destino, parada: it.parada || '', cod: it.cod || '', fcl: it.fcl || '', uc: '', ci: 0};
   save(); qSet(sid, it.pid, 'aceito'); render(); aplicarCupom(it, sid);
@@ -1545,6 +1587,7 @@ function iniciarAg(sid){
   const it = filaData[sid]; if(!it || !it.a || it.s !== 'aceito') return;
   if(ride && ride.fase !== 'fim'){ toast('Termine ou cancele a corrida em andamento antes.'); return; }
   newRide('agendada', it.a, it.passageiro || it.nome || '', (it.passageiro ? it.foneP : it.fone) || '', false);
+  if(it.cx) ride.cfg = cfgCat(it.cx);
   ride.orig = it.partida || ''; ride.dest = it.destino || ''; ride.obs = it.obs || ''; ride.mc = /^[A-Z0-9]{4,12}$/.test(it.mc || '') ? it.mc : '';
   if(it.hr > 0 && it.hv > 0) ride.pacote = {h: it.hr, v: it.hv, km: it.hk || 0};
   ride.fila = {sid, pid: it.pid, s: 'aceito', oLa: it.oLa, oLo: it.oLo, dLa: it.dLa, dLo: it.dLo, partida: it.partida, destino: it.destino, cod: it.cod || '', fcl: it.fcl || '', uc: '', ci: 0};
@@ -1781,7 +1824,7 @@ function drawFila(){
     const pf = x.passageiro ? x.foneP : x.fone, px = paxDe(pf), np = nPedidos(pf), rz = riscoDe(x);
     const info = `<p><small>${np ? np + ' corrida(s) concluída(s) com este cliente' : 'Primeiro pedido deste cliente (neste aparelho)'}</small></p>` + (px.bloq ? `<p style="color:#e5484d;font-weight:700">⛔ Passageiro bloqueado${px.motivo ? ': ' + escapeHtml(px.motivo) : ''}</p>` : '') + (px.obs ? `<p style="color:#e0a800"><small>Obs. do passageiro:</small> ${escapeHtml(px.obs)}</p>` : '') + (rz ? `<p style="color:#e5484d;font-weight:700">⚠ Área de risco: ${escapeHtml(rz)}</p>` : '');
     const prox = x.dist != null && x.s === 'aguardando' ? `<p class="prox">${kmFila(x.dist)} de onde você termina${x.furou ? ' · passou na frente por proximidade' : ''}</p>` : '';
-    return `<div class="fcard${x.a ? ' ag' : ''}"><div class="st">${x.a ? '<span class="agblink">' + (x.dia ? 'RESERVA DIA TODO' : x.hr ? 'RESERVA POR HORAS (' + hrTxt(x.hr) + ')' : 'AGENDADA') + '</span> ' + fmtAg(x.a) + ' · prioridade · ' : ''}${FLBL[x.s]}${meu ? ' · sua corrida atual' : ''}</div><h3><span class="pos">${i + 1}º</span>${nome}</h3>
+    return `<div class="fcard${x.a ? ' ag' : ''}"><div class="st">${x.a ? '<span class="agblink">' + (x.dia ? 'RESERVA DIA TODO' : x.cx ? 'AGENDADA · ' + (CATN[x.cx] || '').toUpperCase() : x.hr ? 'RESERVA POR HORAS (' + hrTxt(x.hr) + ')' : 'AGENDADA') + '</span> ' + fmtAg(x.a) + ' · prioridade · ' : ''}${FLBL[x.s]}${meu ? ' · sua corrida atual' : ''}</div><h3><span class="pos">${i + 1}º</span>${nome}</h3>
       <small>Pedido às ${hora} · ${escapeHtml(x.quando || 'Agora')}</small>${info}
       ${(x.cp || x.ci) ? `<p style="color:#0a9d63;font-weight:700">🎟️ Cupom do cliente: ${[x.cp ? x.cp + '% (' + (x.uc === 'niv' ? 'aniversário' : 'crédito de indicação') + ')' : '', x.ci ? x.ci + '% (cupom de amigo)' : ''].filter(Boolean).join(' + ')} — conferido ao aceitar</p>` : ''}
       ${x.edc ? `<p style="color:#e0a800;font-weight:700">✎ Alterado pelo cliente às ${new Date(x.edc).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</p>` : ''}
