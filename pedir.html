@@ -168,7 +168,6 @@ legend{padding:0;margin-bottom:6px;font:700 16px "Barlow Condensed",sans-serif;l
     <div class="field"><label for="nome">Seu nome</label><input id="nome" required placeholder="Ex.: Dona Marta"></div>
     <div class="field"><label for="fone">Seu WhatsApp (necessário para receber o recibo)</label><input id="fone" type="tel" inputmode="tel" placeholder="(22) 99999-9999"><small style="display:block;margin-top:6px;color:var(--muted)">O motorista confirma o pedido por mensagem de WhatsApp neste número. Informe um número que tenha WhatsApp.</small></div>
     <div class="field"><label for="cupIn">Cupom de indicação (opcional)</label><input id="cupIn" maxlength="12" autocomplete="off" style="text-transform:uppercase" placeholder="Código de um amigo"><small id="cupMsg" style="display:block;margin-top:6px;color:var(--muted)">Vale só na primeira corrida.</small></div>
-    <div class="field" id="fCat" hidden><label>Categoria do carro</label><div class="seg" id="catSeg" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr))"></div><small id="catAv" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
     <div class="field"><label>Para quem é a corrida?</label>
       <div class="seg"><button type="button" id="bMim" aria-pressed="true">Para mim</button><button type="button" id="bOutro" aria-pressed="false">Para outra pessoa</button></div>
     </div>
@@ -209,9 +208,10 @@ legend{padding:0;margin-bottom:6px;font:700 16px "Barlow Condensed",sans-serif;l
       <div class="field"><label for="petCx">Como vai viajar?</label><select id="petCx"><option value="em caixa de transporte">Em caixa de transporte</option><option value="de guia/coleira">De guia/coleira</option></select></div>
     </fieldset>
     <div class="field" id="credBox" hidden><label class="ck"><input type="checkbox" id="credCk" checked><span id="credTx"></span></label><small style="display:block;margin-top:6px;color:var(--muted)">Desmarque para guardar o crédito. Não soma com o desconto do dinheiro: vale só o maior.</small></div>
-    <div class="field"><label for="pag">Forma de pagamento</label><select id="pag" required><option value="">Selecione…</option><option value="din">Dinheiro</option><option value="pix">Pix</option><option value="cartao">Cartão de débito/crédito</option></select><small id="pagAv" style="display:block;margin-top:6px;color:var(--muted)"></small>
+    <div class="field"><label for="pag">Forma de pagamento</label><div class="seg" id="pagSeg" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-v="din" aria-pressed="false">Dinheiro</button><button type="button" data-v="pix" aria-pressed="false">Pix</button><button type="button" data-v="cartao" aria-pressed="false">Cartão</button></div><select id="pag" hidden><option value="">Selecione…</option><option value="din">Dinheiro</option><option value="pix">Pix</option><option value="cartao">Cartão de débito/crédito</option></select><small id="pagAv" style="display:block;margin-top:6px;color:var(--muted)"></small>
       <label class="ck" id="dinBox" hidden style="margin-top:8px"><input type="checkbox" id="dinCk"><span id="dinTx"></span></label></div>
     <div class="field"><label for="obs">Observações (opcional)</label><textarea id="obs" placeholder="Ponto de referência, nº de passageiros, bagagem…"></textarea></div>
+    <div class="field" id="fCat" hidden><label>Categoria do carro</label><div class="seg" id="catSeg" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr))"></div><small id="catAv" style="display:block;margin-top:6px;color:var(--muted)"></small></div>
     <div class="est" id="est" hidden></div>
     <button class="mini" type="button" id="bEst" hidden>Calcular estimativa de valor</button>
     <p class="err" id="err" hidden></p>
@@ -332,7 +332,9 @@ const tot = () => piso(Math.round((evv() + (par ? PAR : 0)) * (1 - desc()/100) *
 const totCheio = () => piso(Math.round((evv() + (par ? PAR : 0)) * 100) / 100);
 const pagTxt = () => { const v = $('pag').value; return v ? PAGN[v] + (v === 'din' && (melhor() || {}).k === 'din' ? ' (' + String(DD).replace('.', ',') + '% de desconto)' : '') : ''; };
 $('pagAv').textContent = `Desconto de ${String(DD).replace('.', ',')}% só em dinheiro. Pix e cartão não têm desconto.`;
-$('pag').onchange = () => { showEst(); dinAv(); if(dia || hr) $('dinBox').hidden = true; };
+const pagSync = () => document.querySelectorAll('#pagSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === $('pag').value ? 'true' : 'false'));
+document.querySelectorAll('#pagSeg button').forEach(b => b.onclick = () => { $('pag').value = b.dataset.v; $('pag').onchange(); });
+$('pag').onchange = () => { pagSync(); showEst(); dinAv(); if(dia || hr) $('dinBox').hidden = true; };
 const dinAv = () => { const d = $('pag').value === 'din'; $('dinBox').hidden = !d; if(!d) $('dinCk').checked = false; $('dinTx').textContent = `O desconto de ${String(DD).replace('.', ',')}% vale apenas para pagamento em dinheiro no ato. Se a forma de pagamento for alterada, será cobrado o valor normal. Descontos não são acumulativos: vale só o maior.`; };
 dinAv();
 const regAbre = e => { if(e) e.preventDefault(); $('regras').hidden = false; }, regFecha = () => { $('regras').hidden = true; };
