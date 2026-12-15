@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stella Maris Ride · Solicitar corrida</title>
 <meta name="theme-color" content="#020D1F">
@@ -852,7 +853,7 @@ $('cSalvar').onclick = async () => {
 };
 const cadLink = () => location.href.split('#')[0];
 const cadTexto = () => `Oi! Use o meu cupom ${CL.cod} ao se cadastrar na Stella Maris Ride e peça sua corrida: ${cadLink()}`;
-$('cadZap').onclick = () => { if(CL && CL.cod) window.open('https://wa.me/?text=' + encodeURIComponent(cadTexto()), '_blank'); };
+$('cadZap').onclick = () => { if(CL && CL.cod) window.open('https://wa.me/?text=' + encodeURIComponent(cadTexto()), '_blank', 'noopener'); };
 $('cadCopia').onclick = async () => { if(!CL || !CL.cod) return; try{ await navigator.clipboard.writeText(cadTexto()); $('cadCopia').textContent = 'Copiado ✓'; setTimeout(() => { $('cadCopia').textContent = 'Copiar cupom'; }, 2000); }catch(x){ prompt('Copie o texto:', cadTexto()); } };
 $('cadSair').onclick = () => { try{ localStorage.removeItem('sm_cli'); }catch(x){} if(clOff){ clOff(); clOff = null; } CL = null; cadDesenhar(); showEst(); };
 // ---- contagem anônima de acessos (por aparelho; sem nome nem telefone) ----
