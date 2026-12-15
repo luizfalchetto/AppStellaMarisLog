@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stella Maris Ride</title>
 <meta name="theme-color" content="#020D1F">
@@ -662,12 +663,12 @@ function cheguei(){ ride.chegada = Date.now(); ride.fase = 'espera'; save(); qSy
 function avisar(){
   let d = String(ride.fone || '').replace(/\D/g, ''); if(d.length === 10 || d.length === 11) d = '55' + d;
   const t = `Olá${ride.cliente ? ', ' + ride.cliente : ''}! Cheguei para buscar você. ${[ride.cfg.nome, ride.cfg.modelo, ride.cfg.placa].filter(Boolean).join(' · ')}`.trim();
-  window.open(`https://wa.me/${d}?text=${encodeURIComponent(t)}`, '_blank');
+  window.open(`https://wa.me/${d}?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
 }
 function avisarCaminho(){
   let d = String(ride.fone || '').replace(/\D/g, ''); if(d.length === 10 || d.length === 11) d = '55' + d;
   const t = `Olá${ride.cliente ? ', ' + ride.cliente : ''}! Aqui é ${ride.cfg.nome || 'o motorista'}, da Stella Maris Ride. Estou a caminho${ride.agendado ? ' para a sua corrida das ' + hhmm(ride.agendado) : ''}. ${[ride.cfg.modelo, ride.cfg.placa].filter(Boolean).join(' · ')}`.trim();
-  ride.avisoCam = Date.now(); save(); window.open(`https://wa.me/${d}?text=${encodeURIComponent(t)}`, '_blank');
+  ride.avisoCam = Date.now(); save(); window.open(`https://wa.me/${d}?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
 }
 function iniciar(){ ride.inicio = Date.now(); ride.fase = 'corrida'; ride.last = null; save(); qSync('em_corrida'); startGps(); capEnd(ride, 'orig'); render(); }
 function finalizar(){
@@ -1028,7 +1029,7 @@ function linhas(r){
 }
 function fillFim(r){
   const {c, rows} = linhas(r);
-  $('fimLines').innerHTML = rows.map(([a,b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('')
+  $('fimLines').innerHTML = rows.map(([a,b]) => `<div><span>${escapeHtml(a)}</span><span>${escapeHtml(b)}</span></div>`).join('')
     + `<div class="tot"><span>Total</span><span>R$ ${brl(c.total)}</span></div>` + (c.rio ? '<div><span>Pedágio incluso</span><span></span></div>' : '');
   travaRecibo();
   $('bWa').href = waLink(r); showPix();
@@ -1284,7 +1285,7 @@ function repTexto(){
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { rp = b.dataset.p; rOff = 0; renderRep(); });
 $('pPrev').onclick = () => { rOff--; renderRep(); };
 $('pNext').onclick = () => { if(rOff < 0){ rOff++; renderRep(); } };
-$('bShareRep').onclick = () => { window.open('https://wa.me/?text=' + encodeURIComponent(repTexto()), '_blank'); };
+$('bShareRep').onclick = () => { window.open('https://wa.me/?text=' + encodeURIComponent(repTexto()), '_blank', 'noopener'); };
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 $('bHist').onclick = openHist;
 function renderDesp(){
@@ -1320,7 +1321,7 @@ $('fRest').onchange = async () => {
   }catch(e){ toast('Arquivo de backup inválido'); }
   $('fRest').value = '';
 };
-const csv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+const csv = v => { let t = String(v == null ? '' : v); if(/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 $('bCsv').onclick = () => {
   const P = periodo(), l = store.get('tx_hist', []).filter(x => { const t = x.fim || x.id; return t >= P.a && t < P.b; }).sort((a, b) => (a.fim || a.id) - (b.fim || b.id));
   const head = ['Data', 'Hora', 'Cliente', 'Partida', 'Destino', 'Km', 'Min corrida', 'Min espera', 'Pagamento', 'Taxa cartão', 'Total', 'Situação', 'Motivo do cancelamento'];
@@ -1533,12 +1534,12 @@ function alertaNovo(it){
 }
 const mapsUrl = (la, lo, txt) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(la != null && lo != null ? la + ',' + lo : txt || '');
 function irCliente(it){
-  window.open(mapsUrl(it.oLa, it.oLo, it.partida), '_blank');
+  window.open(mapsUrl(it.oLa, it.oLo, it.partida), '_blank', 'noopener');
   if(ride && ride.fila && ride.fila.sid === it.sid && ride.fila.s === 'aceito') qSync('a_caminho');
 }
 function irDestino(f){
   if(ride && ride.fase === 'corrida' && !confirm('O Maps vai ficar na frente e o taxímetro pode perder o GPS. Para não perder km, use o Maps em tela dividida ou volte logo ao taxímetro. Abrir mesmo assim?')) return;
-  window.open(mapsUrl(f.dLa, f.dLo, f.destino), '_blank');
+  window.open(mapsUrl(f.dLa, f.dLo, f.destino), '_blank', 'noopener');
 }
 function aceitar(sid){
   const it = filaData[sid]; if(!it || it.s !== 'aguardando') return;
@@ -1738,7 +1739,7 @@ $('eSalvar').onclick = async () => {
   up[base + 'oLa'] = r.a ? r.a.la : null; up[base + 'oLo'] = r.a ? r.a.lo : null; up[base + 'dLa'] = r.b ? r.b.la : null; up[base + 'dLo'] = r.b ? r.b.lo : null;
   if(it.pid){ const m = Math.ceil(r.min + Math.max(5, Math.ceil(r.min*0.10))); up['pubed/' + it.pid] = {t: Date.now(), partida: r.partida.slice(0, 200), destino: r.destino.slice(0, 200), estim: r.estim.slice(0, 80)}; up['pub/' + it.pid + '/m'] = m; up['pub/' + it.pid + '/oLa'] = r.a ? rd2(r.a.la) : null; up['pub/' + it.pid + '/oLo'] = r.a ? rd2(r.a.lo) : null; up['pub/' + it.pid + '/dLa'] = r.b ? rd2(r.b.la) : null; up['pub/' + it.pid + '/dLo'] = r.b ? rd2(r.b.lo) : null; }
   try{ await fdb.ref().update(up); $('eMsg').textContent = 'Endereços salvos.'; $('eSalvar').disabled = true; toast('Endereços atualizados');
-    const fone = foneWa(it.passageiro ? it.foneP : it.fone); if(fone){ $('eWaW').hidden = false; $('eWa').onclick = () => window.open('https://wa.me/' + fone + '?text=' + encodeURIComponent('Olá, ' + (it.passageiro || it.nome || '') + '! Ajustei os endereços do seu agendamento.\nPartida: ' + r.partida + '\nDestino: ' + r.destino + '\nNova estimativa: ' + r.estim + '.\nSe algo estiver errado, me avise.'), '_blank'); } }
+    const fone = foneWa(it.passageiro ? it.foneP : it.fone); if(fone){ $('eWaW').hidden = false; $('eWa').onclick = () => window.open('https://wa.me/' + fone + '?text=' + encodeURIComponent('Olá, ' + (it.passageiro || it.nome || '') + '! Ajustei os endereços do seu agendamento.\nPartida: ' + r.partida + '\nDestino: ' + r.destino + '\nNova estimativa: ' + r.estim + '.\nSe algo estiver errado, me avise.'), '_blank', 'noopener'); } }
   catch(e){ $('eMsg').textContent = 'Não consegui salvar. Confira a conexão.'; }
 };
 /* ---------- nova corrida digitada pelo motorista ---------- */
@@ -1815,21 +1816,21 @@ function drawFila(){
     const nome = x.passageiro ? `${escapeHtml(x.passageiro)} <small>(pedido por ${escapeHtml(x.nome)})</small>` : escapeHtml(x.nome);
     const fone = foneWa(x.passageiro ? x.foneP : x.fone);
     let a = '';
-    if(x.s === 'aguardando') a += `<button class="btn primary" data-a="ac" data-k="${x.sid}">${x.a ? 'Confirmar agendamento' : 'Aceitar'}</button><button class="btn ghost" data-a="rc" data-k="${x.sid}">Recusar</button>`;
-    else if(x.a && x.s === 'aceito' && !meu) a += `<button class="btn primary" data-a="ia" data-k="${x.sid}">Iniciar atendimento</button><button class="btn ghost" data-a="rc" data-k="${x.sid}">Cancelar</button>`;
-    else if(meu) a += `<button class="btn primary full" data-a="vc" data-k="${x.sid}">Ir até o cliente</button>`;
-    else a += `<button class="btn ghost" data-a="vc" data-k="${x.sid}">Ir até o cliente</button><button class="btn ghost" data-a="rc" data-k="${x.sid}">Cancelar</button>`;
-    if(fone) a += `<button class="btn wa full" data-a="wa" data-k="${x.sid}">${x.s === 'aguardando' ? 'Confirmar pelo WhatsApp' : 'WhatsApp'}</button>`;
-    a += `<button class="btn ghost full" data-a="px" data-k="${x.sid}">Passageiro: ficha / bloquear</button>`;
+    if(x.s === 'aguardando') a += `<button class="btn primary" data-a="ac" data-k="${escapeHtml(x.sid)}">${x.a ? 'Confirmar agendamento' : 'Aceitar'}</button><button class="btn ghost" data-a="rc" data-k="${escapeHtml(x.sid)}">Recusar</button>`;
+    else if(x.a && x.s === 'aceito' && !meu) a += `<button class="btn primary" data-a="ia" data-k="${escapeHtml(x.sid)}">Iniciar atendimento</button><button class="btn ghost" data-a="rc" data-k="${escapeHtml(x.sid)}">Cancelar</button>`;
+    else if(meu) a += `<button class="btn primary full" data-a="vc" data-k="${escapeHtml(x.sid)}">Ir até o cliente</button>`;
+    else a += `<button class="btn ghost" data-a="vc" data-k="${escapeHtml(x.sid)}">Ir até o cliente</button><button class="btn ghost" data-a="rc" data-k="${escapeHtml(x.sid)}">Cancelar</button>`;
+    if(fone) a += `<button class="btn wa full" data-a="wa" data-k="${escapeHtml(x.sid)}">${x.s === 'aguardando' ? 'Confirmar pelo WhatsApp' : 'WhatsApp'}</button>`;
+    a += `<button class="btn ghost full" data-a="px" data-k="${escapeHtml(x.sid)}">Passageiro: ficha / bloquear</button>`;
     const pf = x.passageiro ? x.foneP : x.fone, px = paxDe(pf), np = nPedidos(pf), rz = riscoDe(x);
     const info = `<p><small>${np ? np + ' corrida(s) concluída(s) com este cliente' : 'Primeiro pedido deste cliente (neste aparelho)'}</small></p>` + (px.bloq ? `<p style="color:#e5484d;font-weight:700">⛔ Passageiro bloqueado${px.motivo ? ': ' + escapeHtml(px.motivo) : ''}</p>` : '') + (px.obs ? `<p style="color:#e0a800"><small>Obs. do passageiro:</small> ${escapeHtml(px.obs)}</p>` : '') + (rz ? `<p style="color:#e5484d;font-weight:700">⚠ Área de risco: ${escapeHtml(rz)}</p>` : '');
     const prox = x.dist != null && x.s === 'aguardando' ? `<p class="prox">${kmFila(x.dist)} de onde você termina${x.furou ? ' · passou na frente por proximidade' : ''}</p>` : '';
     return `<div class="fcard${x.a ? ' ag' : ''}"><div class="st">${x.a ? '<span class="agblink">' + (x.dia ? 'RESERVA DIA TODO' : x.cx ? 'AGENDADA · ' + (CATN[x.cx] || '').toUpperCase() : x.hr ? 'RESERVA POR HORAS (' + hrTxt(x.hr) + ')' : 'AGENDADA') + '</span> ' + fmtAg(x.a) + ' · prioridade · ' : ''}${FLBL[x.s]}${meu ? ' · sua corrida atual' : ''}</div><h3><span class="pos">${i + 1}º</span>${nome}</h3>
       <small>Pedido às ${hora} · ${escapeHtml(x.quando || 'Agora')}</small>${info}
-      ${(x.cp || x.ci) ? `<p style="color:#0a9d63;font-weight:700">🎟️ Cupom do cliente: ${[x.cp ? x.cp + '% (' + (x.uc === 'niv' ? 'aniversário' : 'crédito de indicação') + ')' : '', x.ci ? x.ci + '% (cupom de amigo)' : ''].filter(Boolean).join(' + ')} — conferido ao aceitar</p>` : ''}
+      ${(x.cp || x.ci) ? `<p style="color:#0a9d63;font-weight:700">🎟️ Cupom do cliente: ${[x.cp ? escapeHtml(x.cp) + '% (' + (x.uc === 'niv' ? 'aniversário' : 'crédito de indicação') + ')' : '', x.ci ? escapeHtml(x.ci) + '% (cupom de amigo)' : ''].filter(Boolean).join(' + ')} — conferido ao aceitar</p>` : ''}
       ${x.edc ? `<p style="color:#e0a800;font-weight:700">✎ Alterado pelo cliente às ${new Date(x.edc).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</p>` : ''}
       <p><b>De:</b> ${escapeHtml(x.partida)}<br><b>Para:</b> ${escapeHtml(x.destino)}${x.parada ? '<br><b>Parada:</b> ' + escapeHtml(x.parada) : ''}</p>
-      <button class="btn ghost full" data-a="ed" data-k="${x.sid}" style="margin:2px 0 8px;border-color:#e0a800;color:#e0a800">✎ Editar endereços / marcar no mapa</button>
+      <button class="btn ghost full" data-a="ed" data-k="${escapeHtml(x.sid)}" style="margin:2px 0 8px;border-color:#e0a800;color:#e0a800">✎ Editar endereços / marcar no mapa</button>
       ${x.rt ? `<p><b>${escapeHtml(x.rt)}</b> · ${escapeHtml(x.empNome || 'Empresa')}${x.cc ? ' · CC: ' + escapeHtml(x.cc) : ''}</p>` : ''}${prox}${x.estim ? `<p><small>Estimativa:</small> ${escapeHtml(x.estim)}</p>` : ''}${x.obs ? `<p><small>Obs.:</small> ${escapeHtml(x.obs)}</p>` : ''}
       <div class="acts">${a}</div></div>`;
   };
@@ -1849,7 +1850,7 @@ $('fList').onclick = $('agList').onclick = e => {
   else if(b.dataset.a === 'px') abrirPax(it);
   else if(b.dataset.a === 'vc') irCliente(it);
   else if(b.dataset.a === 'ed') abrirEnd(k);
-  else if(b.dataset.a === 'wa') window.open('https://wa.me/' + foneWa(it.passageiro ? it.foneP : it.fone) + (it.s === 'aguardando' ? '?text=' + encodeURIComponent(msgConfirma(it)) : ''), '_blank');
+  else if(b.dataset.a === 'wa') window.open('https://wa.me/' + foneWa(it.passageiro ? it.foneP : it.fone) + (it.s === 'aguardando' ? '?text=' + encodeURIComponent(msgConfirma(it)) : ''), '_blank', 'noopener');
 };
 setTimeout(() => fbInit().catch(() => { $('fMsg').textContent = 'Sem conexão com o serviço. Verifique a internet.'; }), 400);
 setInterval(() => { try{ drawFila(); }catch(e){} }, 30000);
