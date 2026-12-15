@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Stella Maris Ride · Gestão</title>
@@ -214,7 +215,7 @@ const SIT = {concluida: 'Concluída', noshow: 'No-Show', cancelada: 'Cancelada'}
 const ym = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const ymLbl = k => MES[+k.slice(5) - 1] + '/' + k.slice(2, 4);
 const SEM = 'Sem informação';
-const csvq = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+const csvq = v => { let t = String(v == null ? '' : v); if(/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 
 const CSS = `
 .pn{--pn-bar:#DDB066;--pn-bar2:#F0CF98;--pn-surf:var(--panel,#0A1830);--pn-surf2:var(--panel2,#10213F);--pn-line:var(--line,#1D3258);--pn-fg:var(--fg,#ECEFF5);--pn-mut:var(--muted,#8C9BB5);display:grid;gap:12px;color:var(--pn-fg)}
@@ -658,7 +659,7 @@ function desenharCorridas(){
 ['fMes', 'fEmp', 'fSit'].forEach(id => $(id).onchange = desenharCorridas);
 $('fech').onchange = async e => { const el = e.target.closest('[data-f]'); if(!el) return; const k = el.dataset.k, mk = $('fMes').value.replace('-', ''); const ref = db.ref('faturas/' + k + '/' + mk);
   try{ if(el.dataset.f === 'st') await ref.child('status').set(el.value); else await ref.child('nota').set(el.value.trim()); }catch(x){ $('cInfo').textContent = 'Falha ao salvar a fatura.'; } };
-const csvq = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+const csvq = v => { let t = String(v == null ? '' : v); if(/^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 $('bCsv').onclick = () => {
   const L = filtradas(); if(!L.length){ $('cInfo').textContent = 'Nada para exportar neste filtro.'; return; }
   const cab = ['RT', 'Data', 'Hora', 'Empresa', 'Solicitante', 'E-mail do solicitante', 'Passageiro', 'E-mail do passageiro', 'Telefone do passageiro', 'Centro de custo', 'Origem', 'Destino', 'Km', 'Tempo (min)', 'Espera (min)', 'Valor (R$)', 'Situação', 'Motivo'];
