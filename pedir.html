@@ -266,7 +266,7 @@ const num = k => { const v = parseFloat(String(q.get(k) || '').replace(',', '.')
 let T = (q.has('b') || q.has('k') || q.has('m')) ? {band: num('b'), km: num('k'), min: num('m')} : {band: 5.5, km: 5, min: 0.4};
 // CATEGORIAS: Premium = tarifas do link (b, k, m). Executiva (xb, xk, xm, xn) e Moto (ob, ok, om, on) só existem se o link trouxer a tarifa (o motorista só liga quando tem o veículo e o documento cadastrados).
 const CAT = {p: {nome: 'Premium', mod: '', T}};
-[['x', 'Executiva', 'xb', 'xk', 'xm', 'xn']].forEach(([id, nome, b, k, m, n]) => { const t = {band: num(b), km: num(k), min: num(m)}; if(t.band > 0 || t.km > 0 || t.min > 0) CAT[id] = {nome, mod: String(q.get(n) || '').slice(0, 40), T: t}; });
+// Somente a categoria Premium está ativa (Executiva e Moto foram retiradas).
 let cat = 'p', catLock = null;
 const tarK = k => (CAT[k] || CAT.p).T;
 const catNome = k => (CAT[k] ? CAT[k].nome : ({p: 'Premium', x: 'Executiva', o: 'Moto'})[k] || 'outra');
